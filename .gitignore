@@ -1,0 +1,34 @@
+# Python / virtual environment
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Runtime / user data & caches
+data/
+*.log
+
+# Native build artifacts & fetched SDKs
+native/build/
+native/deps/
+
+# Compiled binaries & release bundles (distributed via GitHub Releases)
+PULSE.exe
+engine_worker.exe
+release/
+dist/
+build/
+*.spec
+*.zip
+
+# Optional personal soundtrack (excluded from public repo for copyright)
+ui/audio/*.mp3
+ui/audio/*.wav
+ui/audio/*.m4a
+ui/audio/*.ogg
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" style="background:#05060c;color:#f4f7ff;">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PULSE — YouTube Media Downloader</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="video" data-state="idle" style="background:#05060c;color:#f4f7ff;">
+  <!-- Looping App Soundtrack (loaded after first painted frame for instant launch) -->
+  <audio id="bg-music" loop preload="none"></audio>
+  <!-- Layered Fullscreen VFX -->
+  <canvas id="vfx-canvas" aria-hidden="true"></canvas>
+  <div class="noise-overlay" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <!-- App Shell -->
+  <div class="app-shell">
+    <!-- Custom Frameless Titlebar -->
+    <header class="titlebar pywebview-drag-region">
+      <div class="titlebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-ring"></span>
+          <svg viewBox="0 0 24 24" class="brand-icon">
+            <path d="M3 12h3l2.2-6 3.6 12 2.4-8 1.8 4 1.5-2H21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <span class="brand-name">PULSE</span>
+        <span class="status-pill" id="status-pill">
+          <span class="status-dot"></span>
+          <span id="status-text">READY</span>
+        </span>
+      </div>
+
+      <div class="titlebar-actions">
+        <div class="music-control" id="music-control" title="Soundtrack: One Last Time">
+          <button class="music-pill-btn playing" id="music-toggle-btn" aria-label="Toggle soundtrack">
+            <span class="music-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="music-label">One Last Time</span>
+          </button>
+          <input type="range" class="music-volume" id="music-volume" min="0" max="100" value="38" title="Music volume" aria-label="Music volume" />
+        </div>
+
+        <button class="icon-btn" id="sound-toggle-btn" title="Toggle UI sound effects" aria-label="Toggle sound effects">
+          <svg id="sound-on-icon" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="sound-off-icon" viewBox="0 0 24 24" class="hidden"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+
+        <button class="icon-btn history-toggle-btn" id="history-toggle-btn" title="Download history" aria-label="Open download history">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          <span class="history-badge hidden" id="history-badge">0</span>
+        </button>
+
+        <div class="win-controls" id="win-controls">
+          <button class="win-btn" id="win-min-btn" title="Minimize" aria-label="Minimize window">
+            <svg viewBox="0 0 24 24"><line x1="6" y1="12" x2="18" y2="12"/></svg>
+          </button>
+          <button class="win-btn" id="win-max-btn" title="Maximize" aria-label="Maximize window">
+            <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+          </button>
+          <button class="win-btn win-close" id="win-close-btn" title="Close" aria-label="Close window">
+            <svg viewBox="0 0 24 24"><line x1="6.5" y1="6.5" x2="17.5" y2="17.5"/><line x1="17.5" y1="6.5" x2="6.5" y2="17.5"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Stage -->
+    <main class="stage">
+      <!-- Hero & URL Omnibar -->
+      <section class="hero-section" id="hero-section">
+        <div class="hero-heading" id="hero-heading">
+          <div class="hero-orbit" aria-hidden="true"></div>
+          <h1 class="hero-title">
+            <span class="title-gradient">Capture</span> YouTube in
+            <span class="title-accent" id="hero-accent-word">Pure 1080p</span>
+          </h1>
+          <p class="hero-subtitle">Paste any YouTube link to download crisp 1080p MP4 video or studio 320 kbps MP3 audio.</p>
+        </div>
+
+        <div class="omnibar-wrap" id="omnibar-wrap">
+          <div class="omnibar-glow" aria-hidden="true"></div>
+          <form class="omnibar" id="url-form" autocomplete="off">
+            <div class="url-leading-icon" id="url-leading-icon" aria-hidden="true">
+              <svg class="icon-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <svg class="icon-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+
+            <input
+              type="text"
+              id="url-input"
+              class="url-input"
+              placeholder="Paste a YouTube link (youtube.com/watch?v=... or youtu.be/...)"
+              spellcheck="false"
+            />
+
+            <button type="button" class="inline-btn hidden" id="clear-btn" title="Clear link" aria-label="Clear link">
+              <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+
+            <button type="button" class="paste-btn" id="paste-btn" title="Paste from clipboard">
+              <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/></svg>
+              <span>Paste</span>
+            </button>
+
+            <button type="submit" class="fetch-btn" id="fetch-btn">
+              <span class="btn-sheen" aria-hidden="true"></span>
+              <span class="fetch-label">Analyze</span>
+              <span class="fetch-spinner hidden" aria-hidden="true"></span>
+            </button>
+          </form>
+        </div>
+
+        <div class="error-banner hidden" id="error-banner" role="alert">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="error-text"></span>
+        </div>
+      </section>
+
+      <!-- Idle Ambient Chips -->
+      <section class="idle-hints" id="idle-hints">
+        <div class="hint-chip">
+          <span class="chip-dot chip-cyan"></span>
+          <span>1080p Full HD MP4</span>
+        </div>
+        <div class="hint-chip">
+          <span class="chip-dot chip-magenta"></span>
+          <span>320 kbps Studio MP3</span>
+        </div>
+        <div class="hint-chip">
+          <span class="chip-dot chip-violet"></span>
+          <span>Built-in FFmpeg Engine</span>
+        </div>
+      </section>
+
+      <!-- Loading Skeleton -->
+      <section class="skeleton-card hidden" id="skeleton-card" aria-hidden="true">
+        <div class="skel-thumb shimmer"></div>
+        <div class="skel-body">
+          <div class="skel-line skel-title shimmer"></div>
+          <div class="skel-line skel-sub shimmer"></div>
+          <div class="skel-badges">
+            <div class="skel-pill shimmer"></div>
+            <div class="skel-pill shimmer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Video Preview + Format Selector Panel -->
+      <section class="workspace-panel hidden" id="workspace-panel">
+        <!-- 3D Holographic Video Card -->
+        <div class="preview-card" id="preview-card">
+          <div class="card-glare" id="card-glare" aria-hidden="true"></div>
+          <div class="thumb-wrap">
+            <img id="video-thumb" class="video-thumb" src="" alt="Video thumbnail" />
+            <div class="thumb-scrim"></div>
+            <span class="duration-badge" id="video-duration">0:00</span>
+            <span class="res-badge" id="video-res-badge">1080p HD</span>
+          </div>
+          <div class="preview-meta">
+            <h2 class="video-title" id="video-title">Video Title</h2>
+            <div class="meta-row">
+              <span class="channel-name" id="video-channel">Channel</span>
+              <span class="meta-sep">•</span>
+              <span id="video-views">— views</span>
+              <span class="meta-sep" id="video-date-sep">•</span>
+              <span id="video-date"></span>
+            </div>
+            <div class="meta-note hidden" id="res-note"></div>
+          </div>
+        </div>
+
+        <!-- Dual Format Selection Cards -->
+        <div class="format-grid" id="format-grid">
+          <!-- 1080p MP4 Card -->
+          <button type="button" class="format-card active" id="format-video" data-format="mp4_1080p">
+            <span class="format-border-glow" aria-hidden="true"></span>
+            <div class="format-visual video-visual" aria-hidden="true">
+              <div class="mini-screen">
+                <div class="scanline"></div>
+                <span class="hd-tag">HD</span>
+              </div>
+            </div>
+            <div class="format-info">
+              <div class="format-title-row">
+                <span class="format-title">1080p Video</span>
+                <span class="format-pill pill-cyan">MP4</span>
+              </div>
+              <span class="format-desc" id="video-format-desc">Full HD H.264 • Best Audio</span>
+              <span class="format-size" id="video-size-est">Est. —</span>
+            </div>
+            <span class="format-radio" aria-hidden="true">
+              <span class="format-radio-dot"></span>
+            </span>
+          </button>
+
+          <!-- MP3 320k Card -->
+          <button type="button" class="format-card" id="format-audio" data-format="mp3">
+            <span class="format-border-glow" aria-hidden="true"></span>
+            <div class="format-visual audio-visual" aria-hidden="true">
+              <div class="mini-eq">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="format-info">
+              <div class="format-title-row">
+                <span class="format-title">MP3 Audio</span>
+                <span class="format-pill pill-magenta">320k</span>
+              </div>
+              <span class="format-desc">High-Bitrate Stereo • Tagged</span>
+              <span class="format-size" id="mp3-size-est">Est. —</span>
+            </div>
+            <span class="format-radio" aria-hidden="true">
+              <span class="format-radio-dot"></span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Primary Download Trigger -->
+        <div class="cta-row" id="cta-row">
+          <button type="button" class="download-cta" id="download-btn">
+            <span class="cta-aura" aria-hidden="true"></span>
+            <span class="btn-sheen" aria-hidden="true"></span>
+            <svg class="cta-icon" viewBox="0 0 24 24"><path d="M12 3v13"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/></svg>
+            <span class="cta-text" id="download-btn-text">Download 1080p MP4</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Download Energy Core -->
+      <section class="progress-panel hidden" id="progress-panel">
+        <div class="energy-core-layout">
+          <div class="energy-ring-wrap">
+            <div class="core-glow" aria-hidden="true"></div>
+            <svg class="orbital-svg" viewBox="0 0 220 220">
+              <defs>
+                <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" id="grad-stop-1" stop-color="#00f0ff" />
+                  <stop offset="50%" id="grad-stop-2" stop-color="#5b7cff" />
+                  <stop offset="100%" id="grad-stop-3" stop-color="#a855f7" />
+                </linearGradient>
+                <filter id="glowFilter" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+              <!-- Outer decorative dashed orbit -->
+              <circle class="orbit-outer" cx="110" cy="110" r="102" />
+              <!-- Inner subtle counter orbit -->
+              <circle class="orbit-inner" cx="110" cy="110" r="76" />
+              <!-- Track -->
+              <circle class="ring-track" cx="110" cy="110" r="88" />
+              <!-- Active progress arc -->
+              <circle class="ring-progress" id="ring-progress" cx="110" cy="110" r="88" filter="url(#glowFilter)" />
+              <!-- Tip comet spark -->
+              <circle class="ring-spark" id="ring-spark" cx="110" cy="22" r="5" filter="url(#glowFilter)" />
+            </svg>
+            <div class="core-center">
+              <span class="core-percent" id="core-percent">0<span class="pct-sym">%</span></span>
+              <span class="core-format-tag" id="core-format-tag">1080p MP4</span>
+            </div>
+          </div>
+
+          <div class="progress-details">
+            <div class="stage-pill" id="stage-pill">
+              <span class="stage-pulse"></span>
+              <span id="stage-text">Connecting to YouTube...</span>
+            </div>
+            <h3 class="progress-title" id="progress-title">Preparing download...</h3>
+
+            <canvas id="spectrum-canvas" class="spectrum-canvas" width="460" height="68" aria-hidden="true"></canvas>
+
+            <div class="linear-bar-track">
+              <div class="linear-bar-fill" id="linear-bar-fill">
+                <span class="linear-bar-shimmer"></span>
+              </div>
+            </div>
+
+            <div class="telemetry-row">
+              <div class="telemetry-card">
+                <span class="tel-label">SPEED</span>
+                <span class="tel-value" id="tel-speed">—</span>
+              </div>
+              <div class="telemetry-card">
+                <span class="tel-label">DATA</span>
+                <span class="tel-value" id="tel-data">0 B / —</span>
+              </div>
+              <div class="telemetry-card">
+                <span class="tel-label">ETA</span>
+                <span class="tel-value" id="tel-eta">Starting...</span>
+              </div>
+            </div>
+
+            <div class="cancel-row">
+              <button type="button" class="cancel-btn" id="cancel-btn">Cancel Download</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Completion Celebration Panel -->
+      <section class="complete-panel hidden" id="complete-panel">
+        <div class="complete-card">
+          <div class="check-burst-wrap" aria-hidden="true">
+            <div class="check-aura"></div>
+            <svg class="check-svg" viewBox="0 0 100 100">
+              <circle class="check-circle" cx="50" cy="50" r="42" />
+              <polyline class="check-mark" points="31 52 44 65 70 36" />
+            </svg>
+          </div>
+          <span class="complete-eyebrow" id="complete-format-label">1080p MP4 • READY</span>
+          <h2 class="complete-title" id="complete-title">Download Complete</h2>
+          <p class="complete-file" id="complete-file">filename.mp4</p>
+          <span class="complete-size" id="complete-size">0 MB</span>
+
+          <div class="complete-actions">
+            <button type="button" class="action-btn action-primary" id="open-file-btn">
+              <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span>Open File</span>
+            </button>
+            <button type="button" class="action-btn action-secondary" id="reveal-file-btn">
+              <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span>Show in Folder</span>
+            </button>
+            <button type="button" class="action-btn action-ghost" id="new-download-btn">
+              <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Another Link</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Output Folder Bar -->
+    <footer class="footer-bar">
+      <div class="folder-picker" id="folder-picker" role="button" tabindex="0" title="Click to change download folder">
+        <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span class="folder-label">Save to:</span>
+        <span class="folder-path" id="folder-path">Downloads\PULSE</span>
+        <span class="folder-change">Change</span>
+      </div>
+      <div class="footer-right">
+        <button type="button" class="footer-icon-btn" id="open-folder-btn" title="Open download folder">
+          <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span>Open Folder</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Slide-Over Download History Drawer -->
+  <div class="drawer-backdrop hidden" id="drawer-backdrop"></div>
+  <aside class="history-drawer" id="history-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <h3>Download History</h3>
+        <span class="drawer-count" id="drawer-count">0 items</span>
+      </div>
+      <div class="drawer-head-actions">
+        <button type="button" class="drawer-clear-btn" id="clear-history-btn">Clear</button>
+        <button type="button" class="icon-btn" id="close-drawer-btn" aria-label="Close history">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="history-list" id="history-list">
+      <div class="history-empty">No downloads yet. Paste a YouTube link to begin.</div>
+    </div>
+  </aside>
+
+  <!-- Toast Notifications -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="vfx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

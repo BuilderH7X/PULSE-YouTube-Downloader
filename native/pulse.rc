@@ -1,0 +1,4 @@
+#include <windows.h>
+
+#define IDI_PULSE 101
+IDI_PULSE ICON "..\\assets\\pulse.ico"
