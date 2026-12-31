@@ -30,11 +30,24 @@ ui/audio/soundtrack.mp3
 ```
 PULSE automatically plays and loops it with a toggle button and hover volume slider in the title bar. If omitted, the music control hides itself automatically.
 
+## Android (APK)
+1. Go to the **[Releases](../../releases)** page and download **`PULSE-v1.1.0-android.apk`** on your phone.
+2. Tap the APK to install — enable **Install unknown apps** for your browser or file manager if prompted. Because it is self-signed, Play Protect may warn you; tap **Install anyway**.
+3. **Share from YouTube:** open a video → **Share** → **More** → **PULSE** to open and analyze the link automatically.
+4. Downloaded files are saved to **`Download/PULSE`** on your phone.
+
+**Requirements & notes:**
+- Android 7.0+ (`minSdk 24`), ARM devices (`arm64-v8a` / `armeabi-v7a`).
+- Keep the app open while downloading (the screen stays awake automatically during downloads).
+- First launch takes a few extra seconds while the bundled engine unpacks.
+- The Android build uses [youtubedl-android](https://github.com/yausername/youtubedl-android) (GPL-3.0), which bundles Python, `yt-dlp`, and `ffmpeg`.
+
 ## Architecture
 ```text
 PULSE.exe          Native C++17 Win32 + Microsoft Edge WebView2 shell
 engine_worker.py   Warm JSON-lines IPC backend (yt-dlp + ffmpeg)
 backend.py         Metadata extraction, downloader engine, settings & history
+android/           Android Kotlin + WebView app (youtubedl-android)
 ui/                60fps HTML5 / Canvas2D / CSS VFX frontend
 assets/            Multi-resolution app icon (pulse.ico / pulse.png)
 native/            C++ source, resource script & CMake build files

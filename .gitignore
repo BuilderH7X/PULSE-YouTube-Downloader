@@ -32,3 +32,12 @@ ui/audio/*.ogg
 Thumbs.db
 .vscode/
 .idea/
+
+# Android build artifacts & local signing
+android/.gradle/
+android/**/build/
+android/app/src/main/assets/ui/
+android/local.properties
+android/keystore.properties
+*.jks
+*.apk

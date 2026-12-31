@@ -215,37 +215,56 @@
     vfx.triggerClickSparks(e.clientX, e.clientY, count);
   }
 
-  // ---- Dual Transport Layer: Native C++ WebView2 IPC (zero HTTP) or HTTP/SSE fallback ----
-  const isNative = !!(window.chrome && window.chrome.webview);
+  // ---- Dual Transport Layer: Native C++ WebView2 / Android WebView IPC or HTTP/SSE fallback ----
+  const isWin = !!(window.chrome && window.chrome.webview);
+  const isAndroid = !!window.PulseAndroid;
+  const isNative = isWin || isAndroid;
   let ipcSeq = 1;
   const ipcPending = new Map();
+
+  function nativePost(obj) {
+    if (isWin) window.chrome.webview.postMessage(obj);
+    else window.PulseAndroid.postMessage(JSON.stringify(obj));
+  }
 
   function ipcCall(cmd, payload = {}) {
     return new Promise((resolve, reject) => {
       const id = ipcSeq++;
       ipcPending.set(id, { resolve, reject });
-      window.chrome.webview.postMessage({ id, cmd, ...payload });
+      nativePost({ id, cmd, ...payload });
     });
   }
 
   function ipcFire(cmd, payload = {}) {
-    window.chrome.webview.postMessage({ cmd, ...payload });
+    nativePost({ cmd, ...payload });
   }
 
-  if (isNative) {
-    window.chrome.webview.addEventListener("message", (ev) => {
-      const msg = ev.data;
-      if (!msg || typeof msg !== "object") return;
-      if (msg.type === "event" && msg.payload) {
-        handleDownloadEvent(msg.payload);
-      } else if (msg.type === "response" && ipcPending.has(msg.id)) {
-        const { resolve, reject } = ipcPending.get(msg.id);
-        ipcPending.delete(msg.id);
-        if (msg.ok) resolve(msg.data || {});
-        else reject(new Error(msg.error || "Operation failed"));
-      }
-    });
+  function handleNativeMessage(msg) {
+    if (!msg || typeof msg !== "object") return;
+    if (msg.type === "event" && msg.payload) {
+      handleDownloadEvent(msg.payload);
+    } else if (msg.type === "shared_url" && msg.url) {
+      urlInput.value = msg.url;
+      updateUrlState();
+      showError("");
+      fetchVideoInfo(msg.url);
+    } else if (msg.type === "response" && ipcPending.has(msg.id)) {
+      const { resolve, reject } = ipcPending.get(msg.id);
+      ipcPending.delete(msg.id);
+      if (msg.ok) resolve(msg.data || {});
+      else reject(new Error(msg.error || "Operation failed"));
+    }
   }
+
+  if (isWin) {
+    window.chrome.webview.addEventListener("message", (ev) => handleNativeMessage(ev.data));
+  }
+
+  window.__pulseNative = (raw) => {
+    try {
+      handleNativeMessage(typeof raw === "string" ? JSON.parse(raw) : raw);
+    } catch (_) {}
+  };
 
   // ---- API Helpers ----
   async function apiGet(path) {
@@ -786,9 +805,9 @@
     }[ch]));
   }
 
-  // ---- Window Controls (Native C++ WebView2 or pywebview) ----
+  // ---- Window Controls (Native C++ WebView2, Android, or pywebview) ----
   function bindWindowControls() {
-    if (isNative) {
+    if (isWin) {
       winControls.classList.remove("hidden");
       winMinBtn.onclick = () => ipcFire("win_minimize");
       winMaxBtn.onclick = () => ipcFire("win_toggle_maximize");
@@ -806,6 +825,9 @@
           ipcFire("win_toggle_maximize");
         });
       }
+    } else if (isAndroid) {
+      winControls.classList.add("hidden");
+      body.classList.add("is-android");
     } else if (window.pywebview && window.pywebview.api) {
       winControls.classList.remove("hidden");
       winMinBtn.onclick = () => window.pywebview.api.minimize();

@@ -2153,3 +2153,40 @@ body:not([data-state="idle"]) .idle-hints {
   .energy-core-layout { flex-direction: column; text-align: center; }
   .stage-pill { align-self: center; }
 }
+
+/* Mobile / Android Responsive Layout */
+body.is-android .win-controls,
+body.is-android .folder-change {
+  display: none !important;
+}
+
+@media (max-width: 520px) {
+  .titlebar {
+    height: auto;
+    min-height: 52px;
+    padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 6px 14px;
+  }
+  .brand-name { font-size: 13px; letter-spacing: 0.18em; }
+  .status-pill { display: none; }
+  .music-label { display: none; }
+  .hero-orbit { display: none; }
+  .hero-title { font-size: 28px; }
+  .hero-subtitle { font-size: 13.5px; }
+  .stage { padding: 14px 14px 12px; gap: 14px; }
+  .omnibar { flex-wrap: wrap; padding: 10px; gap: 8px; }
+  .url-leading-icon { display: none; }
+  .url-input { flex: 1 1 100%; height: 38px; font-size: 14px; }
+  .paste-btn, .fetch-btn { flex: 1 1 0; height: 42px; }
+  .progress-panel { padding: 20px 16px; }
+  .energy-ring-wrap, .orbital-svg { width: 170px; height: 170px; }
+  .core-percent { font-size: 34px; }
+  .telemetry-row { gap: 6px; }
+  .telemetry-card { padding: 8px; }
+  .complete-card { padding: 26px 18px 22px; }
+  .complete-title { font-size: 22px; }
+  .footer-bar { padding: 0 12px; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .folder-path { max-width: 190px; }
+  .folder-change { display: none; }
+  .footer-icon-btn span { display: none; }
+  .history-drawer { width: 100%; max-width: 100%; }
+}
